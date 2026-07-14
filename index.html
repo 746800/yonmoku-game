@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>スーパー四目ならべ</title>
+
+<style>
+body {
+  text-align: center;
+  font-family: sans-serif;
+  background: linear-gradient(#87cefa, #ffffff);
+  margin: 0;
+}
+
+h1 {
+  font-size: 26px;
+  color: #ff4081;
+}
+
+#status {
+  font-size: 18px;
+}
+
+/* ★ 少し小さめサイズ */
+table {
+  margin: 10px auto;
+  border-spacing: 6px;
+}
+
+td {
+  width: 65px;
+  height: 65px;
+  background: #1e90ff;
+  border-radius: 15px;
+  position: relative;
+  cursor: pointer;
+}
+
+.disc {
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  animation: drop 0.25s ease;
+}
+
+.red { background: #ff4d4d; }
+.yellow { background: #ffd700; }
+
+.win {
+  box-shadow: 0 0 20px 8px gold;
+}
+
+@keyframes drop {
+  from { transform: translateY(-40px); }
+  to { transform: translateY(0); }
+}
+
+button {
+  font-size: 16px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: none;
+  background: #4caf50;
+  color: white;
+}
+
+#winScreen {
+  display: none;
+  font-size: 28px;
+  color: #ff4081;
+}
+
+#chara {
+  width: 100px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎮 四目ならべ 🎮</h1>
+<p id="status">🔴のばん！</p>
+
+<img id="chara" src="chara.png"><br>
+<p id="msg">がんばって！</p>
+
+<button onclick="resetGame()">🔄 リセット</button>
+<div id="winScreen">🎊 WIN!! 🎊</div>
+
+<table id="board"></table>
+
+<script>
+const ROWS = 6;
+const COLS = 7;
+
+let board, currentPlayer, gameActive;
+
+// 初期化
+function init() {
+  board = Array.from({length: ROWS}, () => Array(COLS).fill(null));
+  currentPlayer = "red";
+  gameActive = true;
+  document.getElementById("winScreen").style.display = "none";
+
+  const table = document.getElementById("board");
+  table.innerHTML = "";
+
+  for (let r = 0; r < ROWS; r++) {
+    const tr = document.createElement("tr");
+    for (let c = 0; c < COLS; c++) {
+      const td = document.createElement("td");
+      td.onclick = () => move(c);
+      tr.appendChild(td);
+    }
+    table.appendChild(tr);
+  }
+
+  updateStatus();
+}
+
+function move(col) {
+  if (!gameActive) return;
+
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (!board[r][col]) {
+      board[r][col] = currentPlayer;
+      draw();
+
+      const winCells = checkWin(r, col);
+      if (winCells) {
+        highlight(winCells);
+
+        document.getElementById("status").textContent =
+          (currentPlayer === "red" ? "🔴" : "🟡") + "のかち！";
+
+        document.getElementById("winScreen").style.display = "block";
+        gameActive = false;
+        return;
+      }
+
+      currentPlayer = currentPlayer === "red" ? "yellow" : "red";
+      updateStatus();
+      return;
+    }
+  }
+}
+
+function draw() {
+  const cells = document.querySelectorAll("td");
+  cells.forEach((cell, i) => {
+    cell.innerHTML = "";
+    const r = Math.floor(i / COLS);
+    const c = i % COLS;
+
+    if (board[r][c]) {
+      const d = document.createElement("div");
+      d.className = "disc " + board[r][c];
+      cell.appendChild(d);
+    }
+  });
+}
+
+function updateStatus() {
+  document.getElementById("status").textContent =
+    currentPlayer === "red" ? "🔴のばん！" : "🟡のばん！";
+}
+
+// 勝ち判定＋マス取得
+function checkWin(r, c) {
+  const directions = [[1,0],[0,1],[1,1],[1,-1]];
+
+  for (let [dr,dc] of directions) {
+    let cells = [[r,c]];
+    cells = cells.concat(scan(r,c,dr,dc));
+    cells = cells.concat(scan(r,c,-dr,-dc));
+
+    if (cells.length >= 4) return cells;
+  }
+  return null;
+}
+
+function scan(r,c,dr,dc){
+  let result = [];
+  let i=r+dr, j=c+dc;
+
+  while(i>=0 && i<ROWS && j>=0 && j<COLS && board[i][j]===currentPlayer){
+    result.push([i,j]);
+    i+=dr;
+    j+=dc;
+  }
+  return result;
+}
+
+// ★ 勝った4つだけ光る
+function highlight(cells) {
+  const tdList = document.querySelectorAll("td");
+
+  cells.slice(0,4).forEach(([r,c]) => {
+    const index = r*COLS + c;
+    const disc = tdList[index].firstChild;
+    if (disc) disc.classList.add("win");
+  });
+}
+
+function resetGame() {
+  init();
+}
+
+init();
+</script>
+
+</body>
+</html>
